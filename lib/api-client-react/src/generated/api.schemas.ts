@@ -32,6 +32,9 @@ export interface Task {
   estimatedDurationMinutes?: number | null;
   estimatedCost?: string | null;
   bestTimeToDoIt?: string | null;
+  scheduledAt?: string | null;
+  reminderAt?: string | null;
+  goalId?: number | null;
   steps: string[];
   tips: string[];
   completed: boolean;
@@ -58,6 +61,9 @@ export interface CreateTaskBody {
   estimatedDurationMinutes?: number | null;
   estimatedCost?: string | null;
   bestTimeToDoIt?: string | null;
+  scheduledAt?: string | null;
+  reminderAt?: string | null;
+  goalId?: number | null;
   steps: string[];
   tips: string[];
 }
@@ -80,6 +86,9 @@ export interface UpdateTaskBody {
   estimatedDurationMinutes?: number | null;
   estimatedCost?: string | null;
   bestTimeToDoIt?: string | null;
+  scheduledAt?: string | null;
+  reminderAt?: string | null;
+  goalId?: number | null;
   steps?: string[];
   tips?: string[];
   completed?: boolean;
@@ -107,6 +116,58 @@ export interface TaskAnalysis {
   estimatedDurationMinutes?: number | null;
   estimatedCost?: string | null;
   bestTimeToDoIt?: string | null;
+  scheduledAt?: string | null;
   steps: string[];
   tips: string[];
+}
+
+export interface Goal {
+  id: number;
+  title: string;
+  description?: string | null;
+  reward?: string | null;
+  targetDate?: string | null;
+  completed: boolean;
+  points: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateGoalBody {
+  title: string;
+  description?: string | null;
+  reward?: string | null;
+  targetDate?: string | null;
+  points?: number;
+}
+
+export interface UpdateGoalBody {
+  title?: string;
+  description?: string | null;
+  reward?: string | null;
+  targetDate?: string | null;
+  completed?: boolean;
+  points?: number;
+}
+
+export interface UserSchedule {
+  id: number;
+  scheduleText: string;
+  wakeTime?: string | null;
+  sleepTime?: string | null;
+  workDays?: string | null;
+  workStartTime?: string | null;
+  workEndTime?: string | null;
+  freeTimeNotes?: string | null;
+  updatedAt: string;
+}
+
+export interface UpdateScheduleBody {
+  scheduleText: string;
+  wakeTime?: string | null;
+  sleepTime?: string | null;
+  workDays?: string | null;
+  workStartTime?: string | null;
+  workEndTime?: string | null;
+  freeTimeNotes?: string | null;
 }

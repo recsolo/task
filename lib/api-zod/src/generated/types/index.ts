@@ -8,12 +8,17 @@
 
 export * from "./analyzeTaskBody";
 export * from "./apiError";
+export * from "./createGoalBody";
 export * from "./createTaskBody";
 export * from "./createTaskBodyPriority";
+export * from "./goal";
 export * from "./healthStatus";
 export * from "./task";
 export * from "./taskAnalysis";
 export * from "./taskAnalysisPriority";
 export * from "./taskPriority";
+export * from "./updateGoalBody";
+export * from "./updateScheduleBody";
 export * from "./updateTaskBody";
 export * from "./updateTaskBodyPriority";
+export * from "./userSchedule";

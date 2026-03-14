@@ -8,7 +8,6 @@
 import * as zod from "zod";
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
@@ -28,6 +27,9 @@ export const ListTasksResponseItem = zod.object({
   estimatedDurationMinutes: zod.number().nullish(),
   estimatedCost: zod.string().nullish(),
   bestTimeToDoIt: zod.string().nullish(),
+  scheduledAt: zod.date().nullish(),
+  reminderAt: zod.date().nullish(),
+  goalId: zod.number().nullish(),
   steps: zod.array(zod.string()),
   tips: zod.array(zod.string()),
   completed: zod.boolean(),
@@ -48,6 +50,29 @@ export const CreateTaskBody = zod.object({
   estimatedDurationMinutes: zod.number().nullish(),
   estimatedCost: zod.string().nullish(),
   bestTimeToDoIt: zod.string().nullish(),
+  scheduledAt: zod.date().nullish(),
+  reminderAt: zod.date().nullish(),
+  goalId: zod.number().nullish(),
+  steps: zod.array(zod.string()),
+  tips: zod.array(zod.string()),
+});
+
+/**
+ * @summary Analyze a raw task input with AI and return enriched details including schedule suggestion
+ */
+export const AnalyzeTaskBody = zod.object({
+  rawInput: zod.string(),
+});
+
+export const AnalyzeTaskResponse = zod.object({
+  title: zod.string(),
+  description: zod.string(),
+  category: zod.string(),
+  priority: zod.enum(["low", "medium", "high", "urgent"]),
+  estimatedDurationMinutes: zod.number().nullish(),
+  estimatedCost: zod.string().nullish(),
+  bestTimeToDoIt: zod.string().nullish(),
+  scheduledAt: zod.date().nullish(),
   steps: zod.array(zod.string()),
   tips: zod.array(zod.string()),
 });
@@ -69,6 +94,9 @@ export const GetTaskResponse = zod.object({
   estimatedDurationMinutes: zod.number().nullish(),
   estimatedCost: zod.string().nullish(),
   bestTimeToDoIt: zod.string().nullish(),
+  scheduledAt: zod.date().nullish(),
+  reminderAt: zod.date().nullish(),
+  goalId: zod.number().nullish(),
   steps: zod.array(zod.string()),
   tips: zod.array(zod.string()),
   completed: zod.boolean(),
@@ -91,6 +119,9 @@ export const UpdateTaskBody = zod.object({
   estimatedDurationMinutes: zod.number().nullish(),
   estimatedCost: zod.string().nullish(),
   bestTimeToDoIt: zod.string().nullish(),
+  scheduledAt: zod.date().nullish(),
+  reminderAt: zod.date().nullish(),
+  goalId: zod.number().nullish(),
   steps: zod.array(zod.string()).optional(),
   tips: zod.array(zod.string()).optional(),
   completed: zod.boolean().optional(),
@@ -106,6 +137,9 @@ export const UpdateTaskResponse = zod.object({
   estimatedDurationMinutes: zod.number().nullish(),
   estimatedCost: zod.string().nullish(),
   bestTimeToDoIt: zod.string().nullish(),
+  scheduledAt: zod.date().nullish(),
+  reminderAt: zod.date().nullish(),
+  goalId: zod.number().nullish(),
   steps: zod.array(zod.string()),
   tips: zod.array(zod.string()),
   completed: zod.boolean(),
@@ -121,20 +155,103 @@ export const DeleteTaskParams = zod.object({
 });
 
 /**
- * @summary Analyze a raw task input with AI and return enriched details
+ * @summary List all goals
  */
-export const AnalyzeTaskBody = zod.object({
-  rawInput: zod.string(),
+export const ListGoalsResponseItem = zod.object({
+  id: zod.number(),
+  title: zod.string(),
+  description: zod.string().nullish(),
+  reward: zod.string().nullish(),
+  targetDate: zod.date().nullish(),
+  completed: zod.boolean(),
+  points: zod.number(),
+  createdAt: zod.date(),
+  updatedAt: zod.date(),
+});
+export const ListGoalsResponse = zod.array(ListGoalsResponseItem);
+
+/**
+ * @summary Create a goal
+ */
+export const CreateGoalBody = zod.object({
+  title: zod.string(),
+  description: zod.string().nullish(),
+  reward: zod.string().nullish(),
+  targetDate: zod.date().nullish(),
+  points: zod.number().optional(),
 });
 
-export const AnalyzeTaskResponse = zod.object({
+/**
+ * @summary Update a goal
+ */
+export const UpdateGoalParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateGoalBody = zod.object({
+  title: zod.string().optional(),
+  description: zod.string().nullish(),
+  reward: zod.string().nullish(),
+  targetDate: zod.date().nullish(),
+  completed: zod.boolean().optional(),
+  points: zod.number().optional(),
+});
+
+export const UpdateGoalResponse = zod.object({
+  id: zod.number(),
   title: zod.string(),
-  description: zod.string(),
-  category: zod.string(),
-  priority: zod.enum(["low", "medium", "high", "urgent"]),
-  estimatedDurationMinutes: zod.number().nullish(),
-  estimatedCost: zod.string().nullish(),
-  bestTimeToDoIt: zod.string().nullish(),
-  steps: zod.array(zod.string()),
-  tips: zod.array(zod.string()),
+  description: zod.string().nullish(),
+  reward: zod.string().nullish(),
+  targetDate: zod.date().nullish(),
+  completed: zod.boolean(),
+  points: zod.number(),
+  createdAt: zod.date(),
+  updatedAt: zod.date(),
+});
+
+/**
+ * @summary Delete a goal
+ */
+export const DeleteGoalParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
+ * @summary Get the user's availability schedule
+ */
+export const GetScheduleResponse = zod.object({
+  id: zod.number(),
+  scheduleText: zod.string(),
+  wakeTime: zod.string().nullish(),
+  sleepTime: zod.string().nullish(),
+  workDays: zod.string().nullish(),
+  workStartTime: zod.string().nullish(),
+  workEndTime: zod.string().nullish(),
+  freeTimeNotes: zod.string().nullish(),
+  updatedAt: zod.date(),
+});
+
+/**
+ * @summary Update the user's availability schedule
+ */
+export const UpdateScheduleBody = zod.object({
+  scheduleText: zod.string(),
+  wakeTime: zod.string().nullish(),
+  sleepTime: zod.string().nullish(),
+  workDays: zod.string().nullish(),
+  workStartTime: zod.string().nullish(),
+  workEndTime: zod.string().nullish(),
+  freeTimeNotes: zod.string().nullish(),
+});
+
+export const UpdateScheduleResponse = zod.object({
+  id: zod.number(),
+  scheduleText: zod.string(),
+  wakeTime: zod.string().nullish(),
+  sleepTime: zod.string().nullish(),
+  workDays: zod.string().nullish(),
+  workStartTime: zod.string().nullish(),
+  workEndTime: zod.string().nullish(),
+  freeTimeNotes: zod.string().nullish(),
+  updatedAt: zod.date(),
 });

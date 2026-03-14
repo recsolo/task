@@ -19,11 +19,16 @@ import type {
 import type {
   AnalyzeTaskBody,
   ApiError,
+  CreateGoalBody,
   CreateTaskBody,
+  Goal,
   HealthStatus,
   Task,
   TaskAnalysis,
+  UpdateGoalBody,
+  UpdateScheduleBody,
   UpdateTaskBody,
+  UserSchedule,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -36,7 +41,6 @@ type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const getHealthCheckUrl = () => {
@@ -260,6 +264,92 @@ export const useCreateTask = <
   TContext
 > => {
   return useMutation(getCreateTaskMutationOptions(options));
+};
+
+/**
+ * @summary Analyze a raw task input with AI and return enriched details including schedule suggestion
+ */
+export const getAnalyzeTaskUrl = () => {
+  return `/api/tasks/analyze`;
+};
+
+export const analyzeTask = async (
+  analyzeTaskBody: AnalyzeTaskBody,
+  options?: RequestInit,
+): Promise<TaskAnalysis> => {
+  return customFetch<TaskAnalysis>(getAnalyzeTaskUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(analyzeTaskBody),
+  });
+};
+
+export const getAnalyzeTaskMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeTask>>,
+    TError,
+    { data: BodyType<AnalyzeTaskBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof analyzeTask>>,
+  TError,
+  { data: BodyType<AnalyzeTaskBody> },
+  TContext
+> => {
+  const mutationKey = ["analyzeTask"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof analyzeTask>>,
+    { data: BodyType<AnalyzeTaskBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return analyzeTask(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AnalyzeTaskMutationResult = NonNullable<
+  Awaited<ReturnType<typeof analyzeTask>>
+>;
+export type AnalyzeTaskMutationBody = BodyType<AnalyzeTaskBody>;
+export type AnalyzeTaskMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Analyze a raw task input with AI and return enriched details including schedule suggestion
+ */
+export const useAnalyzeTask = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeTask>>,
+    TError,
+    { data: BodyType<AnalyzeTaskBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof analyzeTask>>,
+  TError,
+  { data: BodyType<AnalyzeTaskBody> },
+  TContext
+> => {
+  return useMutation(getAnalyzeTaskMutationOptions(options));
 };
 
 /**
@@ -511,42 +601,107 @@ export const useDeleteTask = <
 };
 
 /**
- * @summary Analyze a raw task input with AI and return enriched details
+ * @summary List all goals
  */
-export const getAnalyzeTaskUrl = () => {
-  return `/api/tasks/analyze`;
+export const getListGoalsUrl = () => {
+  return `/api/goals`;
 };
 
-export const analyzeTask = async (
-  analyzeTaskBody: AnalyzeTaskBody,
-  options?: RequestInit,
-): Promise<TaskAnalysis> => {
-  return customFetch<TaskAnalysis>(getAnalyzeTaskUrl(), {
+export const listGoals = async (options?: RequestInit): Promise<Goal[]> => {
+  return customFetch<Goal[]>(getListGoalsUrl(), {
     ...options,
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(analyzeTaskBody),
+    method: "GET",
   });
 };
 
-export const getAnalyzeTaskMutationOptions = <
+export const getListGoalsQueryKey = () => {
+  return [`/api/goals`] as const;
+};
+
+export const getListGoalsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listGoals>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof listGoals>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListGoalsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listGoals>>> = ({
+    signal,
+  }) => listGoals({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listGoals>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListGoalsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listGoals>>
+>;
+export type ListGoalsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all goals
+ */
+
+export function useListGoals<
+  TData = Awaited<ReturnType<typeof listGoals>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof listGoals>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListGoalsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a goal
+ */
+export const getCreateGoalUrl = () => {
+  return `/api/goals`;
+};
+
+export const createGoal = async (
+  createGoalBody: CreateGoalBody,
+  options?: RequestInit,
+): Promise<Goal> => {
+  return customFetch<Goal>(getCreateGoalUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createGoalBody),
+  });
+};
+
+export const getCreateGoalMutationOptions = <
   TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof analyzeTask>>,
+    Awaited<ReturnType<typeof createGoal>>,
     TError,
-    { data: BodyType<AnalyzeTaskBody> },
+    { data: BodyType<CreateGoalBody> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof analyzeTask>>,
+  Awaited<ReturnType<typeof createGoal>>,
   TError,
-  { data: BodyType<AnalyzeTaskBody> },
+  { data: BodyType<CreateGoalBody> },
   TContext
 > => {
-  const mutationKey = ["analyzeTask"];
+  const mutationKey = ["createGoal"];
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation &&
       "mutationKey" in options.mutation &&
@@ -556,42 +711,374 @@ export const getAnalyzeTaskMutationOptions = <
     : { mutation: { mutationKey }, request: undefined };
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof analyzeTask>>,
-    { data: BodyType<AnalyzeTaskBody> }
+    Awaited<ReturnType<typeof createGoal>>,
+    { data: BodyType<CreateGoalBody> }
   > = (props) => {
     const { data } = props ?? {};
 
-    return analyzeTask(data, requestOptions);
+    return createGoal(data, requestOptions);
   };
 
   return { mutationFn, ...mutationOptions };
 };
 
-export type AnalyzeTaskMutationResult = NonNullable<
-  Awaited<ReturnType<typeof analyzeTask>>
+export type CreateGoalMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createGoal>>
 >;
-export type AnalyzeTaskMutationBody = BodyType<AnalyzeTaskBody>;
-export type AnalyzeTaskMutationError = ErrorType<unknown>;
+export type CreateGoalMutationBody = BodyType<CreateGoalBody>;
+export type CreateGoalMutationError = ErrorType<unknown>;
 
 /**
- * @summary Analyze a raw task input with AI and return enriched details
+ * @summary Create a goal
  */
-export const useAnalyzeTask = <
+export const useCreateGoal = <
   TError = ErrorType<unknown>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof analyzeTask>>,
+    Awaited<ReturnType<typeof createGoal>>,
     TError,
-    { data: BodyType<AnalyzeTaskBody> },
+    { data: BodyType<CreateGoalBody> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
-  Awaited<ReturnType<typeof analyzeTask>>,
+  Awaited<ReturnType<typeof createGoal>>,
   TError,
-  { data: BodyType<AnalyzeTaskBody> },
+  { data: BodyType<CreateGoalBody> },
   TContext
 > => {
-  return useMutation(getAnalyzeTaskMutationOptions(options));
+  return useMutation(getCreateGoalMutationOptions(options));
+};
+
+/**
+ * @summary Update a goal
+ */
+export const getUpdateGoalUrl = (id: number) => {
+  return `/api/goals/${id}`;
+};
+
+export const updateGoal = async (
+  id: number,
+  updateGoalBody: UpdateGoalBody,
+  options?: RequestInit,
+): Promise<Goal> => {
+  return customFetch<Goal>(getUpdateGoalUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateGoalBody),
+  });
+};
+
+export const getUpdateGoalMutationOptions = <
+  TError = ErrorType<ApiError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateGoal>>,
+    TError,
+    { id: number; data: BodyType<UpdateGoalBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateGoal>>,
+  TError,
+  { id: number; data: BodyType<UpdateGoalBody> },
+  TContext
+> => {
+  const mutationKey = ["updateGoal"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateGoal>>,
+    { id: number; data: BodyType<UpdateGoalBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateGoal(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateGoalMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateGoal>>
+>;
+export type UpdateGoalMutationBody = BodyType<UpdateGoalBody>;
+export type UpdateGoalMutationError = ErrorType<ApiError>;
+
+/**
+ * @summary Update a goal
+ */
+export const useUpdateGoal = <
+  TError = ErrorType<ApiError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateGoal>>,
+    TError,
+    { id: number; data: BodyType<UpdateGoalBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateGoal>>,
+  TError,
+  { id: number; data: BodyType<UpdateGoalBody> },
+  TContext
+> => {
+  return useMutation(getUpdateGoalMutationOptions(options));
+};
+
+/**
+ * @summary Delete a goal
+ */
+export const getDeleteGoalUrl = (id: number) => {
+  return `/api/goals/${id}`;
+};
+
+export const deleteGoal = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteGoalUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteGoalMutationOptions = <
+  TError = ErrorType<ApiError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteGoal>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteGoal>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteGoal"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteGoal>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteGoal(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteGoalMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteGoal>>
+>;
+
+export type DeleteGoalMutationError = ErrorType<ApiError>;
+
+/**
+ * @summary Delete a goal
+ */
+export const useDeleteGoal = <
+  TError = ErrorType<ApiError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteGoal>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteGoal>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteGoalMutationOptions(options));
+};
+
+/**
+ * @summary Get the user's availability schedule
+ */
+export const getGetScheduleUrl = () => {
+  return `/api/schedule`;
+};
+
+export const getSchedule = async (
+  options?: RequestInit,
+): Promise<UserSchedule> => {
+  return customFetch<UserSchedule>(getGetScheduleUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetScheduleQueryKey = () => {
+  return [`/api/schedule`] as const;
+};
+
+export const getGetScheduleQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSchedule>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getSchedule>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetScheduleQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getSchedule>>> = ({
+    signal,
+  }) => getSchedule({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getSchedule>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetScheduleQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSchedule>>
+>;
+export type GetScheduleQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get the user's availability schedule
+ */
+
+export function useGetSchedule<
+  TData = Awaited<ReturnType<typeof getSchedule>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getSchedule>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetScheduleQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Update the user's availability schedule
+ */
+export const getUpdateScheduleUrl = () => {
+  return `/api/schedule`;
+};
+
+export const updateSchedule = async (
+  updateScheduleBody: UpdateScheduleBody,
+  options?: RequestInit,
+): Promise<UserSchedule> => {
+  return customFetch<UserSchedule>(getUpdateScheduleUrl(), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateScheduleBody),
+  });
+};
+
+export const getUpdateScheduleMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateSchedule>>,
+    TError,
+    { data: BodyType<UpdateScheduleBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateSchedule>>,
+  TError,
+  { data: BodyType<UpdateScheduleBody> },
+  TContext
+> => {
+  const mutationKey = ["updateSchedule"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateSchedule>>,
+    { data: BodyType<UpdateScheduleBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return updateSchedule(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateScheduleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateSchedule>>
+>;
+export type UpdateScheduleMutationBody = BodyType<UpdateScheduleBody>;
+export type UpdateScheduleMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update the user's availability schedule
+ */
+export const useUpdateSchedule = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateSchedule>>,
+    TError,
+    { data: BodyType<UpdateScheduleBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateSchedule>>,
+  TError,
+  { data: BodyType<UpdateScheduleBody> },
+  TContext
+> => {
+  return useMutation(getUpdateScheduleMutationOptions(options));
 };

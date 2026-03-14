@@ -1,8 +1,8 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Sparkles } from "lucide-react";
+import { Sparkles, CalendarClock, Target, Bell } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -22,6 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -30,6 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useCreateTask } from "@/hooks/use-tasks";
+import { useGoals } from "@/hooks/use-goals";
 import type { TaskAnalysis } from "@workspace/api-client-react";
 
 const formSchema = z.object({
@@ -42,6 +44,10 @@ const formSchema = z.object({
   bestTimeToDoIt: z.string().nullable().optional(),
   stepsText: z.string().optional(),
   tipsText: z.string().optional(),
+  scheduledAt: z.string().optional(),
+  reminderAt: z.string().optional(),
+  goalId: z.union([z.string(), z.number()]).transform(v => (v === "" || v === "none") ? null : Number(v)).nullable().optional(),
+  setReminder: z.boolean().default(false),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -56,9 +62,24 @@ interface TaskAIFormDialogProps {
 
 export function TaskAIFormDialog({ open, onOpenChange, analysis, rawInput, onSuccess }: TaskAIFormDialogProps) {
   const createMutation = useCreateTask();
+  const { data: goals = [] } = useGoals();
+  const [scheduledAtDate, setScheduledAtDate] = useState<Date | null>(null);
 
   const defaultValues = useMemo(() => {
     if (!analysis) return {};
+    
+    // AI might suggest a scheduledAt, format it for datetime-local input
+    let formattedScheduledAt = "";
+    let dateObj: Date | null = null;
+    
+    if (analysis.scheduledAt) {
+      dateObj = new Date(analysis.scheduledAt);
+      if (!isNaN(dateObj.getTime())) {
+        setScheduledAtDate(dateObj);
+        formattedScheduledAt = dateObj.toISOString().slice(0, 16);
+      }
+    }
+
     return {
       title: analysis.title || "",
       description: analysis.description || "",
@@ -69,6 +90,10 @@ export function TaskAIFormDialog({ open, onOpenChange, analysis, rawInput, onSuc
       bestTimeToDoIt: analysis.bestTimeToDoIt || "",
       stepsText: analysis.steps && analysis.steps.length > 0 ? analysis.steps.join("\n") : "",
       tipsText: analysis.tips && analysis.tips.length > 0 ? analysis.tips.join("\n") : "",
+      scheduledAt: formattedScheduledAt,
+      reminderAt: "",
+      goalId: "none",
+      setReminder: false,
     };
   }, [analysis]);
 
@@ -82,6 +107,24 @@ export function TaskAIFormDialog({ open, onOpenChange, analysis, rawInput, onSuc
       form.reset(defaultValues);
     }
   }, [analysis, open, form, defaultValues]);
+
+  // Handle auto-setting reminder time when checkbox is checked
+  useEffect(() => {
+    const subscription = form.watch((value, { name, type }) => {
+      if (name === "setReminder" && value.setReminder && !value.reminderAt) {
+        if (value.scheduledAt) {
+          const schedTime = new Date(value.scheduledAt);
+          schedTime.setHours(schedTime.getHours() - 1);
+          form.setValue("reminderAt", schedTime.toISOString().slice(0, 16));
+        } else {
+          const now = new Date();
+          now.setMinutes(now.getMinutes() + 15);
+          form.setValue("reminderAt", now.toISOString().slice(0, 16));
+        }
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [form]);
 
   const onSubmit = (values: FormValues) => {
     const steps = values.stepsText ? values.stepsText.split('\n').filter(s => s.trim()) : [];
@@ -97,11 +140,18 @@ export function TaskAIFormDialog({ open, onOpenChange, analysis, rawInput, onSuc
         estimatedDurationMinutes: values.estimatedDurationMinutes,
         estimatedCost: values.estimatedCost || null,
         bestTimeToDoIt: values.bestTimeToDoIt || null,
+        scheduledAt: values.scheduledAt ? new Date(values.scheduledAt).toISOString() : null,
+        reminderAt: (values.setReminder && values.reminderAt) ? new Date(values.reminderAt).toISOString() : null,
+        goalId: values.goalId || null,
         steps,
         tips,
       }
     }, {
       onSuccess: () => {
+        // Request notification permission if a reminder was set
+        if (values.setReminder && "Notification" in window) {
+          Notification.requestPermission();
+        }
         onSuccess();
       }
     });
@@ -187,6 +237,109 @@ export function TaskAIFormDialog({ open, onOpenChange, analysis, rawInput, onSuc
                     </FormItem>
                   )}
                 />
+              </div>
+
+              {/* AI Scheduling & Goals section */}
+              <div className="bg-primary/5 border border-primary/20 rounded-2xl p-5 space-y-6">
+                <div className="flex items-start gap-2 mb-2">
+                  <CalendarClock className="w-5 h-5 text-primary mt-0.5" />
+                  <div>
+                    <h4 className="font-semibold text-foreground">AI Suggested Schedule</h4>
+                    <p className="text-sm text-muted-foreground">The AI analyzed your routine and suggested this time.</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <FormField
+                    control={form.control}
+                    name="scheduledAt"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-foreground/80 font-semibold">Scheduled Date & Time</FormLabel>
+                        <FormControl>
+                          <Input type="datetime-local" {...field} className="bg-background shadow-sm rounded-xl border-primary/20" />
+                        </FormControl>
+                        <FormMessage />
+                        {scheduledAtDate && (
+                          <p className="text-sm text-primary font-medium mt-1.5 flex items-center gap-1.5">
+                            📅 Scheduled for: {scheduledAtDate.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: 'numeric' })}
+                          </p>
+                        )}
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="goalId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-foreground/80 font-semibold flex items-center gap-1.5">
+                          <Target className="w-4 h-4" /> Link to Goal
+                        </FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value?.toString() || "none"}>
+                          <FormControl>
+                            <SelectTrigger className="bg-background shadow-sm rounded-xl border-primary/20">
+                              <SelectValue placeholder="No goal linked" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent className="rounded-xl border-border/50">
+                            <SelectItem value="none" className="rounded-lg cursor-pointer text-muted-foreground">No goal linked</SelectItem>
+                            {goals.map(goal => (
+                              <SelectItem key={goal.id} value={goal.id.toString()} className="rounded-lg cursor-pointer">
+                                {goal.title}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="pt-2 border-t border-primary/10">
+                  <FormField
+                    control={form.control}
+                    name="setReminder"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md py-2">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                            className="mt-1"
+                          />
+                        </FormControl>
+                        <div className="space-y-1 leading-none flex-1">
+                          <FormLabel className="flex items-center gap-1.5 font-semibold text-foreground/80 cursor-pointer">
+                            <Bell className="w-4 h-4 text-accent" /> Remind me
+                          </FormLabel>
+                          <p className="text-sm text-muted-foreground">
+                            Get a browser notification before this task.
+                          </p>
+                          
+                          {field.value && (
+                            <div className="mt-3 !mb-0">
+                              <FormField
+                                control={form.control}
+                                name="reminderAt"
+                                render={({ field: reminderField }) => (
+                                  <FormItem>
+                                    <FormControl>
+                                      <Input type="datetime-local" {...reminderField} className="bg-background shadow-sm rounded-xl max-w-sm mt-2" />
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                            </div>
+                          )}
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 bg-muted/30 p-4 rounded-2xl border border-border/50">

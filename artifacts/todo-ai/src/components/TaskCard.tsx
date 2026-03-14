@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { clsx } from "clsx";
-import { Clock, DollarSign, Calendar, ChevronDown, ChevronUp, Trash2, CheckCircle2, Circle, ListChecks, Lightbulb } from "lucide-react";
+import { Clock, DollarSign, Calendar, ChevronDown, ChevronUp, Trash2, CheckCircle2, Circle, ListChecks, Lightbulb, Bell, Target, CalendarClock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useUpdateTask, useDeleteTask } from "@/hooks/use-tasks";
+import { useGoals } from "@/hooks/use-goals";
 import type { Task } from "@workspace/api-client-react";
 
 export const PRIORITY_COLORS: Record<string, string> = {
@@ -18,6 +19,7 @@ export function TaskCard({ task }: { task: Task }) {
   const [expanded, setExpanded] = useState(false);
   const updateMutation = useUpdateTask();
   const deleteMutation = useDeleteTask();
+  const { data: goals = [] } = useGoals();
 
   const toggleComplete = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -30,6 +32,11 @@ export function TaskCard({ task }: { task: Task }) {
   };
 
   const hasDetails = (task.steps && task.steps.length > 0) || (task.tips && task.tips.length > 0);
+  
+  const linkedGoal = task.goalId ? goals.find(g => g.id === task.goalId) : null;
+  const formattedSchedule = task.scheduledAt ? new Date(task.scheduledAt).toLocaleDateString(undefined, {
+    weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'
+  }) : null;
 
   return (
     <motion.div 
@@ -80,25 +87,51 @@ export function TaskCard({ task }: { task: Task }) {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-3 sm:gap-5 text-sm font-medium text-muted-foreground bg-muted/40 p-3 rounded-xl border border-border/30">
-            {task.estimatedDurationMinutes != null && (
-              <div className="flex items-center gap-1.5 bg-background/50 px-2 py-1 rounded-md">
-                <Clock className="w-4 h-4 text-primary" />
-                <span>{task.estimatedDurationMinutes} mins</span>
+          <div className="flex flex-wrap gap-3 sm:gap-4 text-sm font-medium text-muted-foreground mt-4">
+            {(task.estimatedDurationMinutes || task.estimatedCost || task.bestTimeToDoIt) && (
+              <div className="flex flex-wrap gap-2 sm:gap-3 bg-muted/40 p-2.5 rounded-xl border border-border/30 w-full">
+                {task.estimatedDurationMinutes != null && (
+                  <div className="flex items-center gap-1.5 bg-background/50 px-2 py-1 rounded-md">
+                    <Clock className="w-4 h-4 text-primary" />
+                    <span>{task.estimatedDurationMinutes} mins</span>
+                  </div>
+                )}
+                {task.estimatedCost && (
+                  <div className="flex items-center gap-1.5 bg-background/50 px-2 py-1 rounded-md">
+                    <DollarSign className="w-4 h-4 text-emerald-500" />
+                    <span>{task.estimatedCost}</span>
+                  </div>
+                )}
+                {task.bestTimeToDoIt && (
+                  <div className="flex items-center gap-1.5 bg-background/50 px-2 py-1 rounded-md truncate max-w-[200px]">
+                    <Calendar className="w-4 h-4 text-accent" />
+                    <span className="truncate">{task.bestTimeToDoIt}</span>
+                  </div>
+                )}
               </div>
             )}
-            {task.estimatedCost && (
-              <div className="flex items-center gap-1.5 bg-background/50 px-2 py-1 rounded-md">
-                <DollarSign className="w-4 h-4 text-emerald-500" />
-                <span>{task.estimatedCost}</span>
-              </div>
-            )}
-            {task.bestTimeToDoIt && (
-              <div className="flex items-center gap-1.5 bg-background/50 px-2 py-1 rounded-md truncate max-w-[200px]">
-                <Calendar className="w-4 h-4 text-accent" />
-                <span className="truncate">{task.bestTimeToDoIt}</span>
-              </div>
-            )}
+
+            {/* New Scheduling and Goal indicators */}
+            <div className="flex flex-wrap gap-2 w-full mt-1">
+              {formattedSchedule && (
+                <div className="flex items-center gap-1.5 bg-primary/10 text-primary border border-primary/20 px-3 py-1.5 rounded-lg text-sm font-semibold">
+                  <CalendarClock className="w-4 h-4" />
+                  Scheduled: {formattedSchedule}
+                </div>
+              )}
+              {task.reminderAt && (
+                <div className="flex items-center gap-1.5 bg-accent/10 text-accent border border-accent/20 px-3 py-1.5 rounded-lg text-sm font-semibold">
+                  <Bell className="w-4 h-4" />
+                  Reminder set
+                </div>
+              )}
+              {linkedGoal && (
+                <div className="flex items-center gap-1.5 bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400 border border-amber-200 dark:border-amber-800 px-3 py-1.5 rounded-lg text-sm font-semibold">
+                  <Target className="w-4 h-4" />
+                  Goal: {linkedGoal.title}
+                </div>
+              )}
+            </div>
           </div>
 
           {hasDetails && (

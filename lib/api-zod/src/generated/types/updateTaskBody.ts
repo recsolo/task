@@ -15,6 +15,9 @@ export interface UpdateTaskBody {
   estimatedDurationMinutes?: number | null;
   estimatedCost?: string | null;
   bestTimeToDoIt?: string | null;
+  scheduledAt?: Date | null;
+  reminderAt?: Date | null;
+  goalId?: number | null;
   steps?: string[];
   tips?: string[];
   completed?: boolean;

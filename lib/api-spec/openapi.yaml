@@ -11,13 +11,16 @@ tags:
     description: Health operations
   - name: tasks
     description: Todo task operations
+  - name: goals
+    description: Goal management
+  - name: schedule
+    description: User schedule / availability
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -25,6 +28,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
   /tasks:
     get:
       operationId: listTasks
@@ -56,6 +60,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Task"
+
+  /tasks/analyze:
+    post:
+      operationId: analyzeTask
+      tags: [tasks]
+      summary: Analyze a raw task input with AI and return enriched details including schedule suggestion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeTaskBody"
+      responses:
+        "200":
+          description: AI enriched task details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskAnalysis"
+
   /tasks/{id}:
     get:
       operationId: getTask
@@ -128,24 +152,119 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
-  /tasks/analyze:
+
+  /goals:
+    get:
+      operationId: listGoals
+      tags: [goals]
+      summary: List all goals
+      responses:
+        "200":
+          description: List of goals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Goal"
     post:
-      operationId: analyzeTask
-      tags: [tasks]
-      summary: Analyze a raw task input with AI and return enriched details
+      operationId: createGoal
+      tags: [goals]
+      summary: Create a goal
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AnalyzeTaskBody"
+              $ref: "#/components/schemas/CreateGoalBody"
       responses:
-        "200":
-          description: AI enriched task details
+        "201":
+          description: Created goal
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TaskAnalysis"
+                $ref: "#/components/schemas/Goal"
+
+  /goals/{id}:
+    patch:
+      operationId: updateGoal
+      tags: [goals]
+      summary: Update a goal
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateGoalBody"
+      responses:
+        "200":
+          description: Updated goal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Goal"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteGoal
+      tags: [goals]
+      summary: Delete a goal
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /schedule:
+    get:
+      operationId: getSchedule
+      tags: [schedule]
+      summary: Get the user's availability schedule
+      responses:
+        "200":
+          description: User schedule
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSchedule"
+    put:
+      operationId: updateSchedule
+      tags: [schedule]
+      summary: Update the user's availability schedule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateScheduleBody"
+      responses:
+        "200":
+          description: Updated schedule
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSchedule"
+
 components:
   schemas:
     HealthStatus:
@@ -153,15 +272,15 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
+
     ApiError:
       type: object
       properties:
         error:
           type: string
-      required:
-        - error
+      required: [error]
+
     Task:
       type: object
       properties:
@@ -186,6 +305,17 @@ components:
           nullable: true
         bestTimeToDoIt:
           type: string
+          nullable: true
+        scheduledAt:
+          type: string
+          format: date-time
+          nullable: true
+        reminderAt:
+          type: string
+          format: date-time
+          nullable: true
+        goalId:
+          type: integer
           nullable: true
         steps:
           type: array
@@ -215,6 +345,7 @@ components:
         - completed
         - createdAt
         - updatedAt
+
     CreateTaskBody:
       type: object
       properties:
@@ -238,6 +369,17 @@ components:
         bestTimeToDoIt:
           type: string
           nullable: true
+        scheduledAt:
+          type: string
+          format: date-time
+          nullable: true
+        reminderAt:
+          type: string
+          format: date-time
+          nullable: true
+        goalId:
+          type: integer
+          nullable: true
         steps:
           type: array
           items:
@@ -254,6 +396,7 @@ components:
         - priority
         - steps
         - tips
+
     UpdateTaskBody:
       type: object
       properties:
@@ -275,6 +418,17 @@ components:
         bestTimeToDoIt:
           type: string
           nullable: true
+        scheduledAt:
+          type: string
+          format: date-time
+          nullable: true
+        reminderAt:
+          type: string
+          format: date-time
+          nullable: true
+        goalId:
+          type: integer
+          nullable: true
         steps:
           type: array
           items:
@@ -285,13 +439,14 @@ components:
             type: string
         completed:
           type: boolean
+
     AnalyzeTaskBody:
       type: object
       properties:
         rawInput:
           type: string
-      required:
-        - rawInput
+      required: [rawInput]
+
     TaskAnalysis:
       type: object
       properties:
@@ -313,6 +468,10 @@ components:
         bestTimeToDoIt:
           type: string
           nullable: true
+        scheduledAt:
+          type: string
+          format: date-time
+          nullable: true
         steps:
           type: array
           items:
@@ -328,3 +487,135 @@ components:
         - priority
         - steps
         - tips
+
+    Goal:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        reward:
+          type: string
+          nullable: true
+        targetDate:
+          type: string
+          format: date-time
+          nullable: true
+        completed:
+          type: boolean
+        points:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - completed
+        - points
+        - createdAt
+        - updatedAt
+
+    CreateGoalBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        reward:
+          type: string
+          nullable: true
+        targetDate:
+          type: string
+          format: date-time
+          nullable: true
+        points:
+          type: integer
+      required: [title]
+
+    UpdateGoalBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        reward:
+          type: string
+          nullable: true
+        targetDate:
+          type: string
+          format: date-time
+          nullable: true
+        completed:
+          type: boolean
+        points:
+          type: integer
+
+    UserSchedule:
+      type: object
+      properties:
+        id:
+          type: integer
+        scheduleText:
+          type: string
+        wakeTime:
+          type: string
+          nullable: true
+        sleepTime:
+          type: string
+          nullable: true
+        workDays:
+          type: string
+          nullable: true
+        workStartTime:
+          type: string
+          nullable: true
+        workEndTime:
+          type: string
+          nullable: true
+        freeTimeNotes:
+          type: string
+          nullable: true
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - scheduleText
+        - updatedAt
+
+    UpdateScheduleBody:
+      type: object
+      properties:
+        scheduleText:
+          type: string
+        wakeTime:
+          type: string
+          nullable: true
+        sleepTime:
+          type: string
+          nullable: true
+        workDays:
+          type: string
+          nullable: true
+        workStartTime:
+          type: string
+          nullable: true
+        workEndTime:
+          type: string
+          nullable: true
+        freeTimeNotes:
+          type: string
+          nullable: true
+      required: [scheduleText]

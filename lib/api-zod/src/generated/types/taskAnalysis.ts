@@ -15,6 +15,7 @@ export interface TaskAnalysis {
   estimatedDurationMinutes?: number | null;
   estimatedCost?: string | null;
   bestTimeToDoIt?: string | null;
+  scheduledAt?: Date | null;
   steps: string[];
   tips: string[];
 }

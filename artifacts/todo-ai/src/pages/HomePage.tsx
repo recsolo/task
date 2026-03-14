@@ -75,7 +75,7 @@ export default function HomePage() {
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent">I'll make the plan.</span>
             </h1>
             <p className="mt-5 text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-              Don't know where to start? Just tell me what you want to achieve, and I'll break it down into an actionable step-by-step checklist.
+              Tell me what needs doing, and I'll break it down, schedule it around your life, and remind you when it's time.
             </p>
           </motion.div>
 
