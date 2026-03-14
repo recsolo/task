@@ -6,4 +6,14 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./analyzeTaskBody";
+export * from "./apiError";
+export * from "./createTaskBody";
+export * from "./createTaskBodyPriority";
 export * from "./healthStatus";
+export * from "./task";
+export * from "./taskAnalysis";
+export * from "./taskAnalysisPriority";
+export * from "./taskPriority";
+export * from "./updateTaskBody";
+export * from "./updateTaskBodyPriority";

@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "AI To-Do Organizer"
+version = "1.0.0"
+id = "artifacts/todo-ai"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+localPort = 24436
+name = "web"
+paths = ["/"]
+
+[services.development]
+run = "pnpm --filter @workspace/todo-ai run dev"
+
+[services.env]
+PORT = "24436"
+BASE_PATH = "/"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/todo-ai", "run", "build"]
+publicDir = "artifacts/todo-ai/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"

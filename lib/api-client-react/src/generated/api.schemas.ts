@@ -8,3 +8,105 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface ApiError {
+  error: string;
+}
+
+export type TaskPriority = (typeof TaskPriority)[keyof typeof TaskPriority];
+
+export const TaskPriority = {
+  low: "low",
+  medium: "medium",
+  high: "high",
+  urgent: "urgent",
+} as const;
+
+export interface Task {
+  id: number;
+  rawInput: string;
+  title: string;
+  description: string;
+  category: string;
+  priority: TaskPriority;
+  estimatedDurationMinutes?: number | null;
+  estimatedCost?: string | null;
+  bestTimeToDoIt?: string | null;
+  steps: string[];
+  tips: string[];
+  completed: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type CreateTaskBodyPriority =
+  (typeof CreateTaskBodyPriority)[keyof typeof CreateTaskBodyPriority];
+
+export const CreateTaskBodyPriority = {
+  low: "low",
+  medium: "medium",
+  high: "high",
+  urgent: "urgent",
+} as const;
+
+export interface CreateTaskBody {
+  rawInput: string;
+  title: string;
+  description: string;
+  category: string;
+  priority: CreateTaskBodyPriority;
+  estimatedDurationMinutes?: number | null;
+  estimatedCost?: string | null;
+  bestTimeToDoIt?: string | null;
+  steps: string[];
+  tips: string[];
+}
+
+export type UpdateTaskBodyPriority =
+  (typeof UpdateTaskBodyPriority)[keyof typeof UpdateTaskBodyPriority];
+
+export const UpdateTaskBodyPriority = {
+  low: "low",
+  medium: "medium",
+  high: "high",
+  urgent: "urgent",
+} as const;
+
+export interface UpdateTaskBody {
+  title?: string;
+  description?: string;
+  category?: string;
+  priority?: UpdateTaskBodyPriority;
+  estimatedDurationMinutes?: number | null;
+  estimatedCost?: string | null;
+  bestTimeToDoIt?: string | null;
+  steps?: string[];
+  tips?: string[];
+  completed?: boolean;
+}
+
+export interface AnalyzeTaskBody {
+  rawInput: string;
+}
+
+export type TaskAnalysisPriority =
+  (typeof TaskAnalysisPriority)[keyof typeof TaskAnalysisPriority];
+
+export const TaskAnalysisPriority = {
+  low: "low",
+  medium: "medium",
+  high: "high",
+  urgent: "urgent",
+} as const;
+
+export interface TaskAnalysis {
+  title: string;
+  description: string;
+  category: string;
+  priority: TaskAnalysisPriority;
+  estimatedDurationMinutes?: number | null;
+  estimatedCost?: string | null;
+  bestTimeToDoIt?: string | null;
+  steps: string[];
+  tips: string[];
+}

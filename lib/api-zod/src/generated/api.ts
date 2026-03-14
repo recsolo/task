@@ -14,3 +14,127 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary List all tasks
+ */
+export const ListTasksResponseItem = zod.object({
+  id: zod.number(),
+  rawInput: zod.string(),
+  title: zod.string(),
+  description: zod.string(),
+  category: zod.string(),
+  priority: zod.enum(["low", "medium", "high", "urgent"]),
+  estimatedDurationMinutes: zod.number().nullish(),
+  estimatedCost: zod.string().nullish(),
+  bestTimeToDoIt: zod.string().nullish(),
+  steps: zod.array(zod.string()),
+  tips: zod.array(zod.string()),
+  completed: zod.boolean(),
+  createdAt: zod.date(),
+  updatedAt: zod.date(),
+});
+export const ListTasksResponse = zod.array(ListTasksResponseItem);
+
+/**
+ * @summary Create a task
+ */
+export const CreateTaskBody = zod.object({
+  rawInput: zod.string(),
+  title: zod.string(),
+  description: zod.string(),
+  category: zod.string(),
+  priority: zod.enum(["low", "medium", "high", "urgent"]),
+  estimatedDurationMinutes: zod.number().nullish(),
+  estimatedCost: zod.string().nullish(),
+  bestTimeToDoIt: zod.string().nullish(),
+  steps: zod.array(zod.string()),
+  tips: zod.array(zod.string()),
+});
+
+/**
+ * @summary Get a task by ID
+ */
+export const GetTaskParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetTaskResponse = zod.object({
+  id: zod.number(),
+  rawInput: zod.string(),
+  title: zod.string(),
+  description: zod.string(),
+  category: zod.string(),
+  priority: zod.enum(["low", "medium", "high", "urgent"]),
+  estimatedDurationMinutes: zod.number().nullish(),
+  estimatedCost: zod.string().nullish(),
+  bestTimeToDoIt: zod.string().nullish(),
+  steps: zod.array(zod.string()),
+  tips: zod.array(zod.string()),
+  completed: zod.boolean(),
+  createdAt: zod.date(),
+  updatedAt: zod.date(),
+});
+
+/**
+ * @summary Update a task
+ */
+export const UpdateTaskParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateTaskBody = zod.object({
+  title: zod.string().optional(),
+  description: zod.string().optional(),
+  category: zod.string().optional(),
+  priority: zod.enum(["low", "medium", "high", "urgent"]).optional(),
+  estimatedDurationMinutes: zod.number().nullish(),
+  estimatedCost: zod.string().nullish(),
+  bestTimeToDoIt: zod.string().nullish(),
+  steps: zod.array(zod.string()).optional(),
+  tips: zod.array(zod.string()).optional(),
+  completed: zod.boolean().optional(),
+});
+
+export const UpdateTaskResponse = zod.object({
+  id: zod.number(),
+  rawInput: zod.string(),
+  title: zod.string(),
+  description: zod.string(),
+  category: zod.string(),
+  priority: zod.enum(["low", "medium", "high", "urgent"]),
+  estimatedDurationMinutes: zod.number().nullish(),
+  estimatedCost: zod.string().nullish(),
+  bestTimeToDoIt: zod.string().nullish(),
+  steps: zod.array(zod.string()),
+  tips: zod.array(zod.string()),
+  completed: zod.boolean(),
+  createdAt: zod.date(),
+  updatedAt: zod.date(),
+});
+
+/**
+ * @summary Delete a task
+ */
+export const DeleteTaskParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
+ * @summary Analyze a raw task input with AI and return enriched details
+ */
+export const AnalyzeTaskBody = zod.object({
+  rawInput: zod.string(),
+});
+
+export const AnalyzeTaskResponse = zod.object({
+  title: zod.string(),
+  description: zod.string(),
+  category: zod.string(),
+  priority: zod.enum(["low", "medium", "high", "urgent"]),
+  estimatedDurationMinutes: zod.number().nullish(),
+  estimatedCost: zod.string().nullish(),
+  bestTimeToDoIt: zod.string().nullish(),
+  steps: zod.array(zod.string()),
+  tips: zod.array(zod.string()),
+});
